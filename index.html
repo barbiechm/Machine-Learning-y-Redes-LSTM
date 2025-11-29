@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Learning y Redes LSTM</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.6;
+            margin: 40px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 20px 40px; /* Más padding horizontal */
+            border: 1px solid #ddd;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05); /* Sombra sutil */
+        }
+        p {
+            text-align: justify;
+        }
+        ul, ol {
+            padding-left: 40px;
+        }
+        
+        /* --- ESTILOS DE ENCABEZADO --- */
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 24px;
+            margin: 0;
+        }
+        h2 {
+            font-size: 20px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 5px;
+            margin-top: 40px; /* Más espacio entre secciones */
+        }
+        h3 {
+            font-size: 18px;
+            font-style: italic;
+            margin-top: 25px;
+        }
+
+        /* --- ESTILOS DEL ÍNDICE DINÁMICO --- */
+        .toc {
+            background-color: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            padding: 10px 20px;
+            margin-bottom: 30px;
+        }
+        .toc h3 {
+            text-align: center;
+            border-bottom: 1px solid #ccc;
+            font-style: normal; /* Quitamos la cursiva para el título del índice */
+            margin-top: 5px;
+        }
+        .toc ul {
+            list-style-type: none; /* Quitamos las viñetas */
+            padding-left: 0;
+        }
+        .toc li {
+            margin: 5px 0;
+        }
+        .toc li a {
+            text-decoration: none; /* Quitamos el subrayado */
+            color: #0056b3; /* Un azul más profesional */
+            font-weight: bold;
+        }
+        .toc li a:hover {
+            text-decoration: underline; /* Subrayado solo al pasar el mouse */
+            color: #000;
+        }
+        
+        /* Estilo para bloques de código */
+        pre {
+            background-color: #eee;
+            border: 1px solid #ddd;
+            padding: 10px;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #e8e8e8;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        /* --- ESTILOS DE BIBLIOGRAFÍA Y ENLACES --- */
+        .fuentes ul {
+            list-style-type: disc;
+        }
+        .fuentes a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+        .fuentes a:hover {
+            text-decoration: underline;
+        }
+
+        /* --- ESTILOS DEL PIE DE PÁGINA --- */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ccc;
+            font-size: 14px;
+            color: #777;
+        }
+        .footer a {
+            color: #555;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+            color: #000;
+        }
+    </style>
+</head>
+<body id="top"> <div class="container">
+        
+        <div class="header">
+            <h1>Informe Académico</h1>
+            <p><strong>Nombre:</strong> Barbara Chacin</p>
+            <p><strong>Cédula:</strong> 31692183</p>
+            <p><strong>Asignatura:</strong> Inteligencia Artificial</p>
+            <p><strong>Fecha:</strong> 29 de Noviembre de 2025</p>
+        </div>
+
+        <div class="toc">
+            <h3>Índice de Contenido</h3>
+            <ul>
+                <li><a href="#intro">1. Introducción: El Desafío de los Datos Secuenciales</a></li>
+                <li><a href="#rnn">2. El Precursor: Redes Neuronales Recurrentes (RNN)</a>
+                    <ul>
+                        <li><a href="#rnn-concepto">2.1. Memoria en las Redes</a></li>
+                        <li><a href="#vanishing">2.2. El Problema del Gradiente Desvaneciente</a></li>
+                    </ul>
+                </li>
+                <li><a href="#lstm">3. La Solución: LSTM (Long Short-Term Memory)</a>
+                    <ul>
+                        <li><a href="#lstm-arq">3.1. Arquitectura de la Celda LSTM</a></li>
+                        <li><a href="#lstm-gates">3.2. Las Puertas (Gates): Olvidar, Entrar, Salir</a></li>
+                    </ul>
+                </li>
+                <li><a href="#aplicaciones">4. Aplicaciones Prácticas de LSTM</a></li>
+                <li><a href="#codigo">5. Ejemplo de Implementación (Python/Keras)</a></li>
+                <li><a href="#conclusion">6. Conclusión</a></li>
+                <li><a href="#fuentes">7. Fuentes y Bibliografía</a></li>
+            </ul>
+        </div>
+        <h2 id="intro">1. Introducción: El Desafío de los Datos Secuenciales</h2>
+        <p>
+            En el Machine Learning tradicional, la mayoría de los modelos asumen que los datos son independientes entre sí. Por ejemplo, si clasificamos imágenes de gatos, saber qué había en la foto anterior no ayuda a clasificar la foto actual.
+        </p>
+        <p>
+            Sin embargo, en el mundo real, muchos datos son <strong>secuenciales</strong>. El significado de una palabra en una oración depende de las palabras anteriores; el precio de una acción hoy depende de su tendencia histórica; el siguiente fotograma de un video depende del anterior. Para resolver esto, nacieron las redes especializadas en procesar secuencias.
+        </p>
+        
+        <h2 id="rnn">2. El Precursor: Redes Neuronales Recurrentes (RNN)</h2>
+
+        <h3 id="rnn-concepto">2.1. Memoria en las Redes</h3>
+        <p>
+            Una Red Neuronal Recurrente (RNN) es una red que tiene "bucles" internos, permitiendo que la información persista. A diferencia de una red normal que solo va hacia adelante (Feed-Forward), una RNN toma la salida del paso anterior y la usa como entrada para el paso actual. Esto le da una especie de <strong>memoria a corto plazo</strong>.
+        </p>
+
+        <h3 id="vanishing">2.2. El Problema del Gradiente Desvaneciente</h3>
+        <p>
+            Aunque las RNN funcionan bien para secuencias cortas, fallan estrepitosamente en secuencias largas. Esto se debe al problema del <strong>Gradiente Desvaneciente (Vanishing Gradient)</strong>. A medida que la red intenta aprender dependencias lejanas (ej. recordar el sujeto de una oración al principio de un párrafo largo), la señal de error se vuelve cada vez más pequeña hasta desaparecer. En términos simples: la RNN básica tiene la memoria de un pez dorado; olvida el principio de la secuencia muy rápido.
+        </p>
+        
+        <h2 id="lstm">3. La Solución: LSTM (Long Short-Term Memory)</h2>
+        <p>
+            Las redes <strong>LSTM</strong>, introducidas por Hochreiter y Schmidhuber (1997), son una evolución especial de las RNN diseñadas explícitamente para evitar el problema de la memoria a largo plazo. Son capaces de aprender dependencias a muy largo plazo.
+        </p>
+
+        <h3 id="lstm-arq">3.1. Arquitectura de la Celda LSTM</h3>
+        <p>
+            La clave de una LSTM es el <strong>Cell State (Estado de la Celda)</strong>. Es como una "cinta transportadora" que corre a través de toda la cadena de la red. La información puede fluir por esta cinta casi sin cambios, permitiendo que la memoria se preserve por mucho tiempo. La red tiene la capacidad de añadir o quitar información de esta cinta mediante estructuras llamadas "puertas".
+        </p>
+
+        <h3 id="lstm-gates">3.2. Las Puertas (Gates): Olvidar, Entrar, Salir</h3>
+        
+        <p>
+            Una celda LSTM toma decisiones mediante tres puertas principales, que son redes neuronales simples (usualmente con función de activación sigmoide):
+        </p>
+        <ul>
+            <li><strong>Forget Gate (Puerta de Olvido):</strong> Decide qué información del estado anterior ya no es útil y debe ser borrada (ej. "olvidar el género del sujeto anterior porque empezamos una nueva oración").</li>
+            <li><strong>Input Gate (Puerta de Entrada):</strong> Decide qué nueva información del paso actual es importante y debe ser almacenada en el estado de la celda.</li>
+            <li><strong>Output Gate (Puerta de Salida):</strong> Decide qué parte del estado actual de la celda va a ser la salida (el resultado) en este momento.</li>
+        </ul>
+
+        <h2 id="aplicaciones">4. Aplicaciones Prácticas de LSTM</h2>
+        <p>
+            Debido a su capacidad para manejar secuencias complejas, las LSTM son el estándar en muchas industrias:
+        </p>
+        <ul>
+            <li><strong>Procesamiento de Lenguaje Natural (NLP):</strong> Traducción automática (Google Translate), generación de texto (como los primeros modelos de chatbots) y análisis de sentimientos.</li>
+            <li><strong>Series Temporales:</strong> Predicción de precios de acciones, demanda de energía eléctrica o detección de anomalías en servidores.</li>
+            <li><strong>Reconocimiento de Voz:</strong> Convertir audio secuencial a texto (Siri, Alexa).</li>
+            <li><strong>Generación de Música:</strong> Componer melodías basándose en notas anteriores.</li>
+        </ul>
+
+        <h2 id="codigo">5. Ejemplo de Implementación (Python/Keras)</h2>
+        <p>
+            A continuación se muestra un ejemplo básico de cómo definir una red LSTM utilizando la librería <code>Keras</code> (parte de TensorFlow) para una tarea de predicción de secuencia.
+        </p>
+
+        <pre><code class="language-python">
+import numpy as np
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+# 1. Definir los datos (Ejemplo: secuencia de números)
+# Formato: [muestras, pasos_de_tiempo, caracteristicas]
+X_train = np.random.random((1000, 10, 1)) 
+y_train = np.random.random((1000, 1))
+
+# 2. Crear el modelo
+model = Sequential()
+
+# Capa LSTM
+# units=50: La red tiene 50 neuronas de memoria interna
+# input_shape=(10, 1): La red espera secuencias de 10 pasos con 1 variable cada uno
+model.add(LSTM(units=50, input_shape=(10, 1)))
+
+# Capa de Salida (Dense)
+# 1 neurona para predecir un solo valor numérico
+model.add(Dense(1))
+
+# 3. Compilar el modelo
+model.compile(optimizer='adam', loss='mse')
+
+# 4. Resumen de la arquitectura
+model.summary()
+
+# 5. Entrenar (ficticio)
+# model.fit(X_train, y_train, epochs=10, batch_size=32)
+        </code></pre>
+
+        <h2 id="conclusion">6. Conclusión</h2>
+        <p>
+            Las redes LSTM representan uno de los avances más significativos en la historia del Machine Learning para datos secuenciales. Al resolver el problema del gradiente desvaneciente mediante su ingeniosa arquitectura de puertas y estado de celda, permitieron a las máquinas entender el contexto a largo plazo, habilitando tecnologías que hoy damos por sentadas como la traducción simultánea y los asistentes de voz. Aunque hoy en día compiten con los modelos "Transformer" (como GPT), las LSTM siguen ser una herramienta fundamental y altamente eficiente para series temporales numéricas.
+        </p>
+        
+        <h2 id="fuentes">7. Fuentes y Bibliografía</h2>
+        <div class="fuentes">
+            <ul>
+                <li>Hochreiter, S., & Schmidhuber, J. (1997). <em>Long Short-Term Memory</em>. Neural Computation.</li>
+                <li>Olah, C. (2015). <em>Understanding LSTMs</em>. Colah's Blog.</li>
+                <li>
+                    <a href="https://www.tensorflow.org/api_docs/python/tf/keras/layers/LSTM" target="_blank">
+                        Documentación Oficial de TensorFlow: Capa LSTM
+                    </a> (Consulta: 29 de noviembre de 2025)
+                </li>
+            </ul>
+        </div>
+        <div class="footer">
+            <p><a href="#top">Volver al inicio</a></p>
+            <p>Fin del Informe.</p>
+        </div>
+    </div>
+
+</body>
+</html>
